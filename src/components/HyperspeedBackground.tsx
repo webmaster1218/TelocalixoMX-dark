@@ -36,78 +36,73 @@ const HyperspeedBackground: React.FC = () => {
     resize();
     window.addEventListener('resize', resize);
 
-    class Star {
-      x: number;
-      y: number;
-      z: number;
-      color: string;
+    // Create stars using the interface
+    function createStar(initial = false): Star {
+      const star: Star = {
+        x: (Math.random() - 0.5) * width * 3,
+        y: (Math.random() - 0.5) * height * 3,
+        z: initial ? Math.random() * 2000 : 2000,
+        color: ''
+      };
 
-      constructor() {
-        this.reset(true);
+      const isLeft = star.x < 0;
+      if (isLeft) {
+        star.color = Math.random() > 0.3 ? '#ff8e5e' : '#ff6b35';
+      } else {
+        star.color = Math.random() > 0.3 ? '#3b82f6' : '#06b6d4';
       }
 
-      reset(initial = false) {
-        this.x = (Math.random() - 0.5) * width * 3;
-        this.y = (Math.random() - 0.5) * height * 3;
-        this.z = initial ? Math.random() * 2000 : 2000;
+      return star;
+    }
 
-        const isLeft = this.x < 0;
-        if (isLeft) {
-          this.color = Math.random() > 0.3 ? '#ff8e5e' : '#ff6b35';
-        } else {
-          this.color = Math.random() > 0.3 ? '#3b82f6' : '#06b6d4';
-        }
+    function updateStar(star: Star) {
+      star.z -= speed;
+      if (star.z <= 1) {
+        Object.assign(star, createStar());
       }
+    }
 
-      update() {
-        this.z -= speed;
-        if (this.z <= 1) {
-          this.reset();
-        }
-      }
+    function drawStar(star: Star) {
+      if (!ctx) return;
 
-      draw() {
-        if (!ctx) return;
+      const cx = width / 2;
+      const cy = height / 2;
 
-        const cx = width / 2;
-        const cy = height / 2;
+      const scale = 600 / star.z;
+      const x2d = star.x * scale + cx;
+      const y2d = star.y * scale + cy;
 
-        const scale = 600 / this.z;
-        const x2d = this.x * scale + cx;
-        const y2d = this.y * scale + cy;
+      const streakLength = 35;
+      const scalePrev = 600 / (star.z + streakLength);
+      const x2dPrev = star.x * scalePrev + cx;
+      const y2dPrev = star.y * scalePrev + cy;
 
-        const streakLength = 35;
-        const scalePrev = 600 / (this.z + streakLength);
-        const x2dPrev = this.x * scalePrev + cx;
-        const y2dPrev = this.y * scalePrev + cy;
+      if (x2d >= 0 && x2d <= width && y2d >= 0 && y2d <= height) {
+        ctx.beginPath();
+        ctx.moveTo(x2dPrev, y2dPrev);
+        ctx.lineTo(x2d, y2d);
 
-        if (x2d >= 0 && x2d <= width && y2d >= 0 && y2d <= height) {
-          ctx.beginPath();
-          ctx.moveTo(x2dPrev, y2dPrev);
-          ctx.lineTo(x2d, y2d);
+        ctx.strokeStyle = star.color;
+        ctx.lineWidth = (1.5 * scale) * 0.8;
+        ctx.lineCap = 'round';
 
-          ctx.strokeStyle = this.color;
-          ctx.lineWidth = (1.5 * scale) * 0.8;
-          ctx.lineCap = 'round';
-
-          const alpha = Math.min(1, (2000 - this.z) / 800);
-          ctx.globalAlpha = alpha * 0.8;
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
+        const alpha = Math.min(1, (2000 - star.z) / 800);
+        ctx.globalAlpha = alpha * 0.8;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       }
     }
 
     // Initialize stars
     for (let i = 0; i < numStars; i++) {
-      starsRef.current.push(new Star() as Star);
+      starsRef.current.push(createStar(true));
     }
 
     function animate() {
       ctx.clearRect(0, 0, width, height);
       starsRef.current.forEach(star => {
-        star.update();
-        star.draw();
+        updateStar(star);
+        drawStar(star);
       });
       requestAnimationFrame(animate);
     }
