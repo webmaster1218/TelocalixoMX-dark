@@ -99,6 +99,7 @@ const HyperspeedBackground: React.FC = () => {
     }
 
     function animate() {
+      if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
       starsRef.current.forEach(star => {
         updateStar(star);
